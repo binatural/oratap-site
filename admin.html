@@ -31,14 +31,15 @@
         <form id="create" class="admin-card">
           <label for="note">Nota (opcional)</label>
           <input id="note" name="note" type="text" maxlength="120" placeholder="Ex.: tester da EU">
-          <label for="duration">Duração</label>
-          <select id="duration" name="duration">
-            <option value="7">7 dias</option>
-            <option value="30" selected>30 dias</option>
-            <option value="90">90 dias</option>
-            <option value="365">1 ano</option>
-            <option value="0">Sem expiração</option>
-          </select>
+          <label for="days">Dias</label>
+          <input id="days" name="days" type="number" min="0" max="3650" step="1" value="30" required>
+          <div class="admin-pills" role="group" aria-label="Prazos rápidos">
+            <button type="button" class="button secondary admin-mini" data-days="7">7</button>
+            <button type="button" class="button secondary admin-mini" data-days="30">30</button>
+            <button type="button" class="button secondary admin-mini" data-days="90">90</button>
+            <button type="button" class="button secondary admin-mini" data-days="365">365</button>
+            <button type="button" class="button secondary admin-mini" data-days="0">Sem expiração</button>
+          </div>
           <button class="button" type="submit">Criar código</button>
         </form>
 
@@ -73,6 +74,14 @@
     const loginError = document.getElementById('login-error')
     const panelError = document.getElementById('panel-error')
     const passwordInput = document.getElementById('password')
+    const daysInput = document.getElementById('days')
+
+    document.querySelectorAll('.admin-pills [data-days]').forEach((button) => {
+      button.addEventListener('click', () => {
+        daysInput.value = button.dataset.days
+        daysInput.focus()
+      })
+    })
 
     const password = () => passwordInput.value
 
@@ -98,7 +107,7 @@
     function durationLabel(item) {
       if (item.revoked) return 'revogado'
       if (item.durationDays === 0) return 'sem expiração'
-      if (item.durationDays === 365) return '1 ano'
+      if (item.durationDays === 1) return '1 dia'
       return `${item.durationDays} dias`
     }
 
@@ -166,10 +175,15 @@
       event.preventDefault()
       showError(panelError, '')
       try {
+        const days = Number.parseInt(daysInput.value, 10)
+        if (!Number.isInteger(days) || days < 0 || days > 3650) {
+          showError(panelError, 'Informe um número de dias entre 0 e 3650.')
+          return
+        }
         const data = await api({
           action: 'create',
           note: document.getElementById('note').value,
-          durationDays: Number(document.getElementById('duration').value),
+          durationDays: days,
         })
         fresh.hidden = false
         fresh.textContent = `Novo código: ${data.code.code} · ${durationLabel(data.code)}`

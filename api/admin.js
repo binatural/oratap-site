@@ -21,11 +21,18 @@ export async function POST(request) {
       case 'list':
         return json(200, { ok: true, codes: await listCodes() })
       case 'create': {
-        const item = await createCode({
-          note: body.note,
-          durationDays: body.durationDays,
-        })
-        return json(200, { ok: true, code: item })
+        try {
+          const item = await createCode({
+            note: body.note,
+            durationDays: body.durationDays,
+          })
+          return json(200, { ok: true, code: item })
+        } catch (error) {
+          if (error.message === 'invalid-duration') {
+            return json(400, { ok: false, error: 'invalid' })
+          }
+          throw error
+        }
       }
       case 'revoke': {
         const item = await revokeCode(body.code)

@@ -105,6 +105,8 @@ footer { border-top: 1px solid var(--line); padding: 28px 0 42px; color: var(--m
   font: inherit;
 }
 .admin-card .button { border: 0; cursor: pointer; }
+.admin-pills { display: flex; flex-wrap: wrap; gap: 8px; margin: -8px 0 16px; }
+.admin-pills .admin-mini { margin-left: 0; }
 .admin-error { color: #ff8d73; margin: 12px 0 0; }
 .admin-table-wrap { overflow-x: auto; }
 .admin-table { width: 100%; border-collapse: collapse; font-size: .92rem; }
