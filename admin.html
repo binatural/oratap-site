@@ -1,0 +1,181 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex, nofollow">
+  <meta name="description" content="Admin OraTap">
+  <link rel="stylesheet" href="/site.css">
+  <link rel="canonical" href="https://oratap.vkim.com.br/admin">
+  <title>OraTap — Admin</title>
+</head>
+<body>
+  <div class="shell">
+    <nav class="nav" aria-label="Navegação">
+      <a class="brand" href="/"><span class="coin" aria-hidden="true"></span>OraTap</a>
+    </nav>
+
+    <main class="page admin-page">
+      <p class="eyebrow">TestFlight</p>
+      <h1>Códigos Pro</h1>
+      <p class="lede">Gera um redeem code e cola no OraTap (Ajustes → Pro) para liberar o plano pago no TestFlight.</p>
+
+      <form id="login" class="admin-card">
+        <label for="password">Senha</label>
+        <input id="password" name="password" type="password" autocomplete="current-password" required>
+        <button class="button" type="submit">Entrar</button>
+        <p id="login-error" class="admin-error" hidden></p>
+      </form>
+
+      <section id="panel" hidden>
+        <form id="create" class="admin-card">
+          <label for="note">Nota (opcional)</label>
+          <input id="note" name="note" type="text" maxlength="120" placeholder="Ex.: tester da EU">
+          <label for="uses">Usos</label>
+          <select id="uses" name="uses">
+            <option value="1" selected>1 uso</option>
+            <option value="5">5 usos</option>
+            <option value="0">Ilimitado</option>
+          </select>
+          <button class="button" type="submit">Criar código</button>
+        </form>
+
+        <p id="fresh" class="notice" hidden></p>
+        <p id="panel-error" class="admin-error" hidden></p>
+
+        <div class="admin-card">
+          <h2>Códigos</h2>
+          <div class="admin-table-wrap">
+            <table class="admin-table">
+              <thead>
+                <tr>
+                  <th>Código</th>
+                  <th>Nota</th>
+                  <th>Usos</th>
+                  <th></th>
+                </tr>
+              </thead>
+              <tbody id="rows"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+  <script>
+    const loginForm = document.getElementById('login')
+    const panel = document.getElementById('panel')
+    const createForm = document.getElementById('create')
+    const rows = document.getElementById('rows')
+    const fresh = document.getElementById('fresh')
+    const loginError = document.getElementById('login-error')
+    const panelError = document.getElementById('panel-error')
+    const passwordInput = document.getElementById('password')
+
+    const password = () => passwordInput.value
+
+    function showError(node, message) {
+      node.hidden = !message
+      node.textContent = message || ''
+    }
+
+    async function api(body) {
+      const response = await fetch('/api/admin', {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({ password: password(), ...body }),
+      })
+      const data = await response.json().catch(() => ({}))
+      if (!response.ok || !data.ok) {
+        const error = data.error === 'auth' ? 'Senha incorreta.' : 'Não foi possível completar.'
+        throw new Error(error)
+      }
+      return data
+    }
+
+    function usesLabel(item) {
+      if (item.revoked) return 'revogado'
+      if (item.maxUses === 0) return `${item.uses} / ∞`
+      return `${item.uses} / ${item.maxUses}`
+    }
+
+    function render(codes) {
+      rows.replaceChildren()
+      for (const item of codes) {
+        const tr = document.createElement('tr')
+        if (item.revoked) tr.classList.add('is-revoked')
+        tr.innerHTML = `
+          <td><code>${item.code}</code></td>
+          <td>${item.note || '—'}</td>
+          <td>${usesLabel(item)}</td>
+          <td></td>
+        `
+        const copy = document.createElement('button')
+        copy.type = 'button'
+        copy.className = 'button secondary admin-mini'
+        copy.textContent = 'Copiar'
+        copy.addEventListener('click', async () => {
+          await navigator.clipboard.writeText(item.code)
+          copy.textContent = 'Copiado'
+          setTimeout(() => { copy.textContent = 'Copiar' }, 1200)
+        })
+        const cell = tr.lastElementChild
+        cell.append(copy)
+        if (!item.revoked) {
+          const revoke = document.createElement('button')
+          revoke.type = 'button'
+          revoke.className = 'button secondary admin-mini'
+          revoke.textContent = 'Revogar'
+          revoke.addEventListener('click', async () => {
+            showError(panelError, '')
+            try {
+              await api({ action: 'revoke', code: item.code })
+              await refresh()
+            } catch (error) {
+              showError(panelError, error.message)
+            }
+          })
+          cell.append(revoke)
+        }
+        rows.append(tr)
+      }
+    }
+
+    async function refresh() {
+      const data = await api({ action: 'list' })
+      render(data.codes || [])
+    }
+
+    loginForm.addEventListener('submit', async (event) => {
+      event.preventDefault()
+      showError(loginError, '')
+      try {
+        await api({ action: 'login' })
+        loginForm.hidden = true
+        panel.hidden = false
+        await refresh()
+      } catch (error) {
+        showError(loginError, error.message)
+      }
+    })
+
+    createForm.addEventListener('submit', async (event) => {
+      event.preventDefault()
+      showError(panelError, '')
+      try {
+        const data = await api({
+          action: 'create',
+          note: document.getElementById('note').value,
+          maxUses: Number(document.getElementById('uses').value),
+        })
+        fresh.hidden = false
+        fresh.textContent = `Novo código: ${data.code.code}`
+        document.getElementById('note').value = ''
+        await refresh()
+      } catch (error) {
+        showError(panelError, error.message)
+      }
+    })
+  </script>
+</body>
+</html>

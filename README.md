@@ -16,6 +16,7 @@ suporte público do app.
 | `/privacidade` | Alias em português para `/privacy`         |
 | `/suporte`     | Alias em português para `/support`         |
 | `/termos`      | Alias em português para `/terms`           |
+| `/admin`       | Códigos Pro (protegido por senha)          |
 
 ## Estrutura
 
@@ -24,11 +25,13 @@ index.html     página institucional
 privacy.html   política de privacidade
 support.html   suporte e perguntas frequentes
 terms.html     termos de uso
+admin.html     geração de redeem codes (TestFlight)
+api/           redeem e admin
 site.css       estilos compartilhados
 vercel.json    rotas e cabeçalhos de segurança
 ```
 
-Não há dependências nem etapa de build: é HTML e CSS puros.
+A página `/admin` fica fora da navegação pública. Os códigos Pro ficam num Blob privado da Vercel.
 
 ## Publicar
 
