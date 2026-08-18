@@ -18,7 +18,7 @@
     <main class="page admin-page">
       <p class="eyebrow">TestFlight</p>
       <h1>Códigos Pro</h1>
-      <p class="lede">Gera um redeem code e cola no OraTap (Ajustes → Pro) para liberar o plano pago no TestFlight.</p>
+      <p class="lede">Gera um código e cola no OraTap (Ajustes → Pro). O Pro fica ativo pelo prazo do código, a partir do resgate.</p>
 
       <form id="login" class="admin-card">
         <label for="password">Senha</label>
@@ -31,11 +31,13 @@
         <form id="create" class="admin-card">
           <label for="note">Nota (opcional)</label>
           <input id="note" name="note" type="text" maxlength="120" placeholder="Ex.: tester da EU">
-          <label for="uses">Usos</label>
-          <select id="uses" name="uses">
-            <option value="1" selected>1 uso</option>
-            <option value="5">5 usos</option>
-            <option value="0">Ilimitado</option>
+          <label for="duration">Duração</label>
+          <select id="duration" name="duration">
+            <option value="7">7 dias</option>
+            <option value="30" selected>30 dias</option>
+            <option value="90">90 dias</option>
+            <option value="365">1 ano</option>
+            <option value="0">Sem expiração</option>
           </select>
           <button class="button" type="submit">Criar código</button>
         </form>
@@ -51,7 +53,7 @@
                 <tr>
                   <th>Código</th>
                   <th>Nota</th>
-                  <th>Usos</th>
+                  <th>Prazo</th>
                   <th></th>
                 </tr>
               </thead>
@@ -93,10 +95,11 @@
       return data
     }
 
-    function usesLabel(item) {
+    function durationLabel(item) {
       if (item.revoked) return 'revogado'
-      if (item.maxUses === 0) return `${item.uses} / ∞`
-      return `${item.uses} / ${item.maxUses}`
+      if (item.durationDays === 0) return 'sem expiração'
+      if (item.durationDays === 365) return '1 ano'
+      return `${item.durationDays} dias`
     }
 
     function render(codes) {
@@ -107,7 +110,7 @@
         tr.innerHTML = `
           <td><code>${item.code}</code></td>
           <td>${item.note || '—'}</td>
-          <td>${usesLabel(item)}</td>
+          <td>${durationLabel(item)}</td>
           <td></td>
         `
         const copy = document.createElement('button')
@@ -166,10 +169,10 @@
         const data = await api({
           action: 'create',
           note: document.getElementById('note').value,
-          maxUses: Number(document.getElementById('uses').value),
+          durationDays: Number(document.getElementById('duration').value),
         })
         fresh.hidden = false
-        fresh.textContent = `Novo código: ${data.code.code}`
+        fresh.textContent = `Novo código: ${data.code.code} · ${durationLabel(data.code)}`
         document.getElementById('note').value = ''
         await refresh()
       } catch (error) {

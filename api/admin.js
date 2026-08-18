@@ -23,7 +23,7 @@ export async function POST(request) {
       case 'create': {
         const item = await createCode({
           note: body.note,
-          maxUses: body.maxUses,
+          durationDays: body.durationDays,
         })
         return json(200, { ok: true, code: item })
       }
